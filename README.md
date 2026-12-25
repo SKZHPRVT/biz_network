@@ -6,7 +6,7 @@
 
 ## 1. Пространство управленческих состояний (12 ролей)
 
-Базовый профиль участника описывается вероятностным вектором **$\vec{P} = (p_0, p_1, \dots, p_{11})$**, где $\sum_{i=0}^{11} p_i = 1$, распределённым по 12 узлам на двумерном фазовом цилиндре:
+Базовый профиль участника описывается вероятностным вектором $\vec{P} = (p_0, p_1, \dots, p_{11})$, где $\sum_{i=0}^{11} p_i = 1$, распределённым по 12 узлам на двумерном фазовом цилиндре:
 
 1. **Угловая координата (6 контуров создания ценности, $ch \in \{0, 1, 2, 3, 4, 5\}$ с шагом $60^\circ$):**
    * `0` — **Операции и активы** (*Операционист COO / Хранитель капитала*)
@@ -28,15 +28,20 @@
 
 ### Априорное распределение и гауссово ядро
 На старте ($t = 0$) задаётся равномерное распределение $P_0(i) = \frac{1}{12} \approx 8.33\%$. Каждый ответ на шагах 1–12 с весом $w$ обновляет логарифм правдоподобия через круговую дистанцию $d_{\text{circle}}(ch_i, ch_{\text{ans}}) = \min(|ch_i - ch_{\text{ans}}|, 6 - |ch_i - ch_{\text{ans}}|)$:
-$$\ln L(i \mid \text{ans}) = w \cdot K\big(d_{\text{circle}}\big) + w \cdot \alpha \cdot \mathbb{I}(rh_i = rh_{\text{ans}})$$
+
+$$\ln L(i \mid \text{ans}) = w \cdot K(d_{\text{circle}}) + w \cdot \alpha \cdot \mathbb{I}(rh_i = rh_{\text{ans}})$$
+
 где $\alpha = 0.28$, а $K = [0.32,\; 0.10,\; -0.12,\; -0.30]$ — дискретизированное гауссово ядро, поощряющее точное попадание и смежные управленческие сектора ($60^\circ$).
 
 ### Снайперские дуэли и Early Stopping (шаги 13–16)
-Алгоритм сталкивает текущего лидера $\arg\max P(i)$ с ближайшими конкурентами из Топ-4 и его зеркальным двойником по полярности ($-rh$). Выбор кандидата $i^*$ обновляет логарифм правдоподобия по правилу:
-$$\ln L_{\text{duel}}(i \mid i^*) = \begin{cases} +0.55, & \text{если } i = i^* \\ -0.35, & \text{если } i \neq i^* \end{cases}$$
+Алгоритм сталкивает текущего лидера $\arg\max P(i)$ с ближайшими конкурентами из Топ-4 и его зеркальным двойником по полярности ($-rh$). Выбор кандидата $i_{\text{win}}$ обновляет логарифм правдоподобия по правилу:
+
+$$\ln L_{\text{duel}}(i \mid i_{\text{win}}) = \begin{cases} +0.55, & \text{if } i = i_{\text{win}} \\ -0.35, & \text{if } i \neq i_{\text{win}} \end{cases}$$
 
 Апостериорная вероятность пересчитывается по формуле Байеса:
+
 $$P_t(i) = \frac{P_{t-1}(i) \cdot \exp(\ln L_t(i))}{\sum_{j=0}^{11} P_{t-1}(j) \cdot \exp(\ln L_t(j))}$$
+
 При достижении $\max_i P_t(i) \ge 0.95$ после 12-го шага тестирование завершается досрочно. Автотест (`runAll12Benchmark`) подтверждает **100% точность (12 из 12 ролей)**.
 
 ---
@@ -44,13 +49,15 @@ $$P_t(i) = \frac{P_{t-1}(i) \cdot \exp(\ln L_t(i))}{\sum_{j=0}^{11} P_{t-1}(j) \
 ## 3. Волновая модель B2B-синергии (432 парные связки)
 
 Индекс синергии $\text{Sync}(i, B)$ вычисляется на основе 12-шаговой гармонической метрики, где **1 полутон $= 30^\circ = s = \frac{100\%}{12} \approx 8.33\%$**:
-$$\text{Sync}(i, B) = \text{clip}_{}\Big(100\% - 2 s \cdot |d_{\text{circle}}(i, B) - d_{\text{opt}}| - \gamma_{\text{mode}} s \cdot \mathbb{I}(rh_i = rh_B)\Big)$$
+
+$$\text{Sync}(i, B) = \text{clip}_{[45, 99]}\Big(100\% - 2 s \cdot |d_{\text{circle}}(i, B) - d_{\text{opt}}| - \gamma_{\text{mode}} s \cdot \mathbb{I}(rh_i = rh_B)\Big)$$
 
 * **Кофаундеры (`COFOUNDER`):** $d_{\text{opt}} = 1.7$, $\gamma_{\text{mode}} = 0.7$ (плотная связка для высокой скорости спринтов).
 * **Партнёрство (`PARTNER`):** $d_{\text{opt}} = 2.0$ (чистая Терция $120^\circ$), $\gamma_{\text{mode}} = 1.0$.
 * **Сделка / Среда (`DEAL`):** $d_{\text{opt}} = 2.0$, $\gamma_{\text{mode}} = 0.9$.
 
 Итоговый процент рассчитывается как **математическое ожидание по всему 12D-вектору $\vec{P}$**:
+
 $$\mathbb{E}[\text{Sync}] = \sum_{i=0}^{11} P(i) \cdot \text{Sync}(i, B)$$
 
 ---
@@ -59,22 +66,28 @@ $$\mathbb{E}[\text{Sync}] = \sum_{i=0}^{11} P(i) \cdot \text{Sync}(i, B)$$
 
 1. **Индекс синергии триады $(A, B, C)$:**
    Для пары $(A, B)$ система перебирает всех кандидатов $C \notin \{A, B\}$ и максимизирует среднее по трём рёбрам треугольника с поправкой на баланс векторов Front/Back-Office:
+
    $$\text{TriadSync}(A, B, C) = \min\left(99,\; \text{round}\left(\frac{\text{Sync}(A,B) + \text{Sync}(B,C) + \text{Sync}(A,C)}{3} + \Delta_{\text{bal}}\right)\right)$$
+
    где $\Delta_{\text{bal}} = +3.5\%$ при смешанном контуре ($|rh_A + rh_B + rh_C| = 1$) и $-4.0\%$ при перекосе в одну полярность ($|rh_A + rh_B + rh_C| = 3$).
 
 2. **Индекс покрытия управленческого контура ($M \le 3$ участника):**
    Каждый участник с каналом $ch$ перекрывает свой сектор и частично смежный $(ch + 1) \bmod 6$. Итоговое покрытие $C_{\text{cov}} \in [0, 100\%]$ рассчитывается как:
-   $$C_{\text{cov}} = \min\left(100,\; \text{round}\left(\frac{|\mathcal{U}_{\text{cov}}|}{6} \cdot 75 + \frac{|\mathcal{U}_{\text{uniq}}|}{3} \cdot 15 + 10 \cdot \mathbb{I}(\text{Front} \land \text{Back})\right)\right)$$
+
+   $$C_{\text{cov}} = \min\left(100,\; \text{round}\left(\frac{|U_{\text{cov}}|}{6} \cdot 75 + \frac{|U_{\text{uniq}}|}{3} \cdot 15 + 10 \cdot \mathbb{I}(\text{Front} \land \text{Back})\right)\right)$$
 
 ---
 
 ## 5. Трёхмерная проекция в пространстве $\pi$ и рендер 3D-радара
 
 1. **Квантованные 3D-координаты (7 уровней $\{-3, \dots, +3\}$, $343$ кластера):**
+
    $$\theta_i = \frac{\pi \cdot ch_i}{3}, \quad \phi = \text{atan2}\left(\sum p_i \sin\theta_i,\; \sum p_i \cos\theta_i\right)$$
+
    $$X = \text{round}\left(3 \sum p_i \cos\theta_i\right), \quad Y = \text{round}\left(3 \sum p_i \sin\theta_i\right), \quad Z = \text{round}\left(3 \sum p_i rh_i\right)$$
 
 2. **Перспективная проекция камеры 3D-радара (поворот на угол $\psi$):**
+
    $$x' = x\cos\psi - y\sin\psi, \quad y' = x\sin\psi + y\cos\psi, \quad p_x = c_x + \frac{R \cdot x'}{1 - 0.25\,y'}, \quad p_y = c_y - \frac{38\,z + 24\,y'}{1 - 0.25\,y'}$$
 
 ---
