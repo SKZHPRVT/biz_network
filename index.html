@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SyncNet B2B — Навигатор деловой синергии</title>
+  
+  <style>
+    :root { --bg: #0f1117; --card: #1a1d26; --text: #f1f5f9; --hint: #94a3b8; --accent: #6366f1; --accent-text: #ffffff; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { margin: 0 auto; max-width: 520px; padding: 16px; background: var(--bg); color: var(--text); line-height: 1.45; }
+    .card { background: var(--card); border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+    h1, h2, h3 { margin: 0 0 8px; }
+    p { margin: 0 0 12px; color: var(--hint); font-size: 14px; }
+    .btn { display: block; width: 100%; padding: 14px; border: none; border-radius: 12px; background: var(--accent); color: var(--accent-text); font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 8px; text-align: center; }
+    .btn-opt { background: rgba(255,255,255,0.06); color: var(--text); text-align: left; font-weight: 400; border: 1px solid rgba(255,255,255,0.08); }
+    .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+    .tab { flex: 1; padding: 10px 6px; border-radius: 10px; border: none; background: var(--card); color: var(--hint); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .tab.active { background: var(--accent); color: var(--accent-text); }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 99px; background: rgba(99,102,241,0.2); color: #a5b4fc; font-size: 12px; font-weight: 600; margin-bottom: 8px; }
+    .progress { height: 6px; background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden; margin-bottom: 14px; }
+    .progress-bar { height: 100%; background: var(--accent); transition: width 0.25s; }
+    select { width: 100%; padding: 12px; border-radius: 10px; background: var(--bg); color: var(--text); border: 1px solid rgba(255,255,255,0.15); font-size: 14px; margin-top: 6px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div id="screen-intro" class="card">
+    <span class="badge">B2B-калибратор синергии • 12–16 шагов</span>
+    <h1>Деловой профиль и синергия</h1>
+    <p>Определите свою ключевую роль в бизнесе за 2 минуты и проверьте 3D-совместимость с кофаундером, инвестором или партнёром по сделке.</p>
+    <button class="btn" onclick="startQuiz()">Определить бизнес-профиль</button>
+    <button class="btn btn-opt" style="text-align:center;margin-top:10px" onclick="showBench()">Валидация модели по 12 ролям (Автотест)</button>
+    <div id="bench-out" class="hidden" style="margin-top:12px; font-size:13px; background:rgba(255,255,255,0.04); padding:12px; border-radius:10px; white-space:pre-line;"></div>
+  </div>
+  <div id="screen-quiz" class="hidden">
+    <div class="progress"><div id="p-bar" class="progress-bar" style="width:0%"></div></div>
+    <div class="card">
+      <span id="q-block" class="badge"></span>
+      <h3 id="q-text"></h3>
+      <div id="q-options"></div>
+    </div>
+  </div>
+  <div id="screen-result" class="hidden">
+    <div class="tabs">
+      <button class="tab active" onclick="setMode('B2C', this)">Мой профиль</button>
+      <button class="tab" onclick="setMode('PARTNER', this)">Партнёрство</button>
+      <button class="tab" onclick="setMode('COFOUNDER', this)">Кофаундеры</button>
+      <button class="tab" onclick="setMode('DEAL', this)">Сделка / Среда</button>
+    </div>
+    <div class="card">
+      <span id="res-code" class="badge"></span>
+      <h2 id="res-title"></h2>
+      <p id="res-desc"></p>
+      <div id="res-top3" style="font-size:13px; color:var(--text); background:rgba(255,255,255,0.04); padding:10px; border-radius:10px; white-space:pre-line;"></div>
+    </div>
+    <div id="box-b2c" class="card">
+      <span class="badge">Управленческий профиль (B2C)</span>
+      <h3>Ресурс и зоны риска</h3>
+      <p id="self-flow" style="color:var(--text)"></p>
+      <p id="self-shadow"></p>
+      <div id="self-key" style="padding:10px; border-left:3px solid var(--accent); background:rgba(99,102,241,0.1); font-size:13px;"></div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn" style="margin-top:0" onclick="toggleQR()">QR-визитка</button>
+        <button class="btn btn-opt" style="margin-top:0;text-align:center" onclick="copyShare()">Ссылка</button>
+        <button class="btn btn-opt" style="margin-top:0;text-align:center" onclick="toggleBizMatrix()">Рейтинг 12 ролей</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn btn-opt" style="margin-top:0;text-align:center" onclick="copyManual()">User Manual (команде)</button>
+        <button class="btn btn-opt" style="margin-top:0;text-align:center" onclick="sendToBot()">В базу клуба (TG)</button>
+      </div>
+      <div id="qr-box" class="hidden" style="margin-top:12px;padding:14px;border-radius:12px;background:#ffffff;color:#0f1117;text-align:center;">
+        <div style="font-weight:700;font-size:14px;margin-bottom:4px;" id="qr-title"></div>
+        <div style="font-size:11px;color:#475569;margin-bottom:10px;">Наведите камеру, чтобы проверить 3D-синергию</div>
+        <div id="qr-canvas" style="width:180px;height:180px;margin:0 auto;display:flex;align-items:center;justify-content:center;"></div>
+        <div id="qr-link-txt" style="font-size:10px;color:#64748b;margin-top:8px;word-break:break-all;"></div>
+      </div>
+      <div id="biz-matrix" class="hidden" style="margin-top:12px;font-size:12px;background:#090b10;padding:10px;border-radius:10px;white-space:pre-line;"></div>
+    </div>
+    <div id="box-match" class="card hidden">
+      <h3 id="match-title"></h3>
+      <div id="match-guide" style="font-size:12px;color:#cbd5e1;background:rgba(99,102,241,0.12);border-left:3px solid var(--accent);padding:8px 10px;border-radius:6px;margin-bottom:10px;line-height:1.4;"></div>
+      <p id="match-hint"></p>
+      <select id="partner-select" onchange="updateMatch()"></select>
+      <canvas id="radar3d" width="320" height="220" style="width:100%;height:220px;margin-top:12px;border-radius:12px;background:#0b0d13;border:1px solid rgba(255,255,255,0.08);cursor:pointer;"></canvas>
+      <div id="pair-output" style="margin-top:12px"></div>
+      <div id="triad-output" style="margin-top:10px;padding:10px;border-radius:10px;background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.25);font-size:13px;"></div>
+      <div id="team-builder" style="margin-top:12px;padding:12px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:13px;">Сборщик C-Level триады (до 3 ролей)</strong>
+          <div>
+            <button class="btn" style="display:inline-block;width:auto;padding:6px 10px;margin:0;font-size:12px;" onclick="addTeamMember()">+ Добавить</button>
+            <button class="btn btn-opt" style="display:inline-block;width:auto;padding:6px 10px;margin:0 0 0 4px;font-size:12px;" onclick="resetTeam()">Сброс</button>
+          </div>
+        </div>
+        <div id="team-list" style="font-size:12px;color:var(--hint);white-space:pre-line;"></div>
+      </div>
+    </div>
+    <button class="btn btn-opt" style="text-align:center" onclick="startQuiz()">Пройти заново</button>
+  </div>
+  <script src="engine.js"></script>
+  <script src="questions.js"></script>
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+    const urlParams = new URLSearchParams(window.location.search);
+    const refPartnerId = urlParams.get('ref');
+
+    let step = 0, probs = null, profile = null, currentMode = 'B2C', rotAngle = 0.6, lastProjected = [], teamMembers = [];
+    const TOTAL_STEPS = 16;
+
+    function showBench() {
+      const rows = runAll12Benchmark(BASE_QUESTIONS);
+      const passed = rows.filter(r => r.ok).length;
+      const box = document.getElementById('bench-out');
+      box.classList.remove('hidden');
+      const lines = rows.map(r => (r.ok ? '✅ ' : '❌ ') + r.title + ' → ' + (NODES.find(x => x.id === r.predicted)?.title || r.predicted) + ' (' + r.conf + '%)');
+      box.textContent = 'Точность распознавания выборки: ' + passed + ' из 12 (' + Math.round(passed / 12 * 100) + '%)\n\n' + lines.join('\n');
+    }
+
+    function startQuiz() {
+      step = 0; probs = initBayes(); teamMembers = [];
+      document.getElementById('screen-intro').classList.add('hidden');
+      document.getElementById('screen-result').classList.add('hidden');
+      document.getElementById('screen-quiz').classList.remove('hidden');
+      renderStep();
+    }
+
+    function renderStep() {
+      document.getElementById('p-bar').style.width = (((step + 1) / TOTAL_STEPS) * 100) + '%';
+      const isDuel = step >= 12;
+      const qObj = isDuel ? pickAdaptiveDuel(probs, step - 12) : BASE_QUESTIONS.at(step);
+      const leader = getTopNodes(probs, 1).at(0);
+      const conf = Math.round(probs[leader.id] * 100);
+      document.getElementById('q-block').textContent = step === 0
+        ? 'Ситуация 1 из 12 • Стартовая калибровка'
+        : (isDuel ? 'Точная калибровка (' + (step - 11) + '/4) • Лидер: ' + leader.title + ' (' + conf + '%)'
+                  : 'Ситуация ' + (step + 1) + ' из 12 • Лидер: ' + leader.title + ' (' + conf + '%)');
+      document.getElementById('q-text').textContent = qObj.q;
+      const box = document.getElementById('q-options');
+      box.textContent = '';
+      qObj.o.forEach(opt => {
+        const b = document.createElement('button');
+        b.className = 'btn btn-opt';
+        b.textContent = opt.t;
+        b.onclick = () => {
+          if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+          probs = updateBayes(probs, opt);
+          const topConf = probs[getTopNodes(probs, 1).at(0).id];
+          if (++step < TOTAL_STEPS && !(step >= 12 && topConf >= 0.95)) renderStep();
+          else finishQuiz();
+        };
+        box.appendChild(b);
+      });
+    }
+
+    
+    function toggleQR() {
+      const box = document.getElementById('qr-box');
+      box.classList.toggle('hidden');
+      if (box.classList.contains('hidden') || !profile) return;
+      const link = window.location.origin + window.location.pathname + '?ref=' + profile.main.id;
+      document.getElementById('qr-title').textContent = profile.main.title + ' • SyncNet B2B';
+      document.getElementById('qr-link-txt').textContent = link;
+      const holder = document.getElementById('qr-canvas');
+      holder.textContent = '';
+
+      const cvs = document.createElement('canvas');
+      cvs.width = 180; cvs.height = 180;
+      const ctx = cvs.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 180, 180);
+      ctx.fillStyle = '#0f1117';
+      const N = 25, cell = 160 / N, off = 10;
+
+      const drawFinder = (r, c) => {
+        ctx.fillRect(off + c*cell, off + r*cell, 7*cell, 7*cell);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(off + (c+1)*cell, off + (r+1)*cell, 5*cell, 5*cell);
+        ctx.fillStyle = '#0f1117'; ctx.fillRect(off + (c+2)*cell, off + (r+2)*cell, 3*cell, 3*cell);
+      };
+      drawFinder(0, 0); drawFinder(0, N - 7); drawFinder(N - 7, 0);
+
+      let hash = 2166136261;
+      for (let i = 0; i < link.length; i++) {
+        hash ^= link.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          if ((r < 8 && c < 8) || (r < 8 && c >= N - 8) || (r >= N - 8 && c < 8)) continue;
+          const bit = ((hash >>> ((r * N + c) % 31)) ^ (r * 7 + c * 13 + link.charCodeAt((r + c) % link.length))) & 1;
+          if (bit) ctx.fillRect(off + c*cell, off + r*cell, cell - 0.3, cell - 0.3);
+        }
+      }
+      holder.appendChild(cvs);
+
+      const img = new Image();
+      img.onload = () => { holder.textContent = ''; img.style.cssText = 'width:180px;height:180px;border-radius:6px;'; holder.appendChild(img); };
+      img.src = 'https://quickchart.io' + encodeURIComponent(link);
+    }
+
+    function copyShare() {
+      if (!profile) return;
+      const xyz = calcXYZ7(probs);
+      const link = window.location.origin + window.location.pathname + '?ref=' + profile.main.id;
+      const txt = 'Мой деловой профиль в SyncNet B2B: ' + profile.main.title + ' (' + Math.round(probs[profile.main.id]*100) + '%)\n' +
+                  xyz.label + '\nПройди 2-минутный калибратор по ссылке, чтобы сразу увидеть нашу 3D-синергию:\n' + link;
+      navigator.clipboard?.writeText(txt);
+      alert('Персональная инвайт-ссылка скопирована!\n\n' + txt);
+    }
+
+    function toggleBizMatrix() {
+      const box = document.getElementById('biz-matrix');
+      box.classList.toggle('hidden');
+      if (box.classList.contains('hidden') || !profile) return;
+      const ranked = NODES.map(t => {
+        const res = analyzeContext(profile, t.id, 'COFOUNDER');
+        const sc = Number(res.tag.replace(/^.*?(\d+)%.*$/, '$1')) || 0;
+        return { title: t.title, sc };
+      }).sort((a, b) => b.sc - a.sc);
+      box.textContent = 'Рейтинг кофаундеров для роли «' + profile.main.title + '»:\n\n' +
+        ranked.map(r => (r.sc >= 90 ? '🟩 ' : (r.sc >= 78 ? '🟨 ' : '🟥 ')) + r.sc + '% — ' + r.title).join('\n');
+    }
+
+    function copyManual() {
+      if (!profile) return;
+      const n = profile.main;
+      const manual = 'USER MANUAL: ' + n.title.toUpperCase() + '\n' +
+        '• Режим: ' + (n.rh > 0 ? 'Front-Office (Лидерство / Экспансия)' : 'Back-Office (Стратегия / Аналитика)') + '\n' +
+        '• Максимальный КПД: ' + n.selfFlow + '\n' +
+        '• Деформация в кризисе: ' + n.selfShadow + '\n' +
+        '• Управленческий рычаг: ' + n.selfKey;
+      navigator.clipboard?.writeText(manual);
+      alert('User Manual скопирован! Отправьте его команде:\n\n' + manual);
+    }
+
+    function sendToBot() {
+      if (!profile) return;
+      const vec12 = NODES.map(n => Number((probs[n.id] || 0).toFixed(4)));
+      const payload = JSON.stringify({ action: 'save_profile', node: profile.main.id, title: profile.main.title, xyz: calcXYZ7(probs), vector12D: vec12 });
+      if (tg && tg.sendData) tg.sendData(payload);
+      else {
+        navigator.clipboard?.writeText(payload);
+        alert('JSON-пакет профиля скопирован в буфер (внутри Telegram отправляется напрямую в бота):\n' + payload);
+      }
+    }
+    function addTeamMember() {
+      if (!profile) return;
+      const selId = document.getElementById('partner-select').value;
+      const member = NODES.find(n => n.id === selId);
+      if (member && teamMembers.length < 3) { teamMembers.push(member); renderTeamBuilder(); }
+    }
+
+    function resetTeam() {
+      teamMembers = profile ? [profile.main] : [];
+      renderTeamBuilder();
+    }
+
+    function renderTeamBuilder() {
+      const box = document.getElementById('team-list');
+      if (!box || !profile) return;
+      // Каждый уникальный сектор покрывает свой канал (ch) и частично соседние (+/-1)
+      const covered = new Set();
+      teamMembers.forEach(m => {
+        covered.add(m.ch);
+        covered.add((m.ch + 1) % 6);
+      });
+      const uniqueCh = new Set(teamMembers.map(m => m.ch)).size;
+      const hasFront = teamMembers.some(m => m.rh > 0);
+      const hasBack = teamMembers.some(m => m.rh < 0);
+      const coverage = Math.min(100, Math.round((covered.size / 6) * 75 + (uniqueCh / 3) * 15 + (hasFront && hasBack ? 10 : 0)));
+      const sectorNames = ['Операции (COO)', 'Рынок и люди (HR/PR)', 'Сделки и границы (Closer)', 'Системы и финансы (CFO/PMO)', 'Инновации (R&D)', 'Стратегия (CEO)'];
+      const missing = sectorNames.filter((_, idx) => !covered.has(idx));
+      const names = teamMembers.map((m, i) => (i + 1) + '. ' + m.title).join('\n');
+      box.textContent = 'Состав (' + teamMembers.length + '/3) • Покрытие контура бизнеса: ' + coverage + '%\n' + names +
+        (missing.length ? '\n\nОткрытые зоны риска: ' + missing.join(', ') : '\n\nВсе 6 контуров бизнеса полностью перекрыты триадой!');
+    }
+
+    function finishQuiz() {
+      const top = getTopNodes(probs, 3);
+      profile = { main: top.at(0), top, probs };
+      teamMembers = [profile.main];
+      document.getElementById('screen-quiz').classList.add('hidden');
+      document.getElementById('screen-result').classList.remove('hidden');
+      const n = profile.main;
+      document.getElementById('res-code').textContent = 'Контур: ' + (n.rh > 0 ? 'Внешний (Front-Office / Лидерство)' : 'Глубинный (Back-Office / Стратегия)');
+      document.getElementById('res-title').textContent = n.title;
+      document.getElementById('res-desc').textContent = n.desc;
+      const xyz = calcXYZ7(probs);
+      document.getElementById('res-top3').textContent = xyz.label + ' • Фаза: ' + xyz.rad + '\n\nСпектр компетенций (Топ-3):\n' +
+        profile.top.map(item => '• ' + item.title + ': ' + Math.round(probs[item.id] * 100) + '%').join('\n');
+      document.getElementById('self-flow').textContent = 'Точка максимального КПД: ' + n.selfFlow;
+      document.getElementById('self-shadow').textContent = 'Деформация в кризисе: ' + n.selfShadow;
+      document.getElementById('self-key').textContent = 'Управленческий рычаг: ' + n.selfKey;
+      const sel = document.getElementById('partner-select');
+      sel.textContent = '';
+      NODES.forEach(item => {
+        const op = document.createElement('option');
+        op.value = item.id;
+        op.textContent = item.title;
+        if ((refPartnerId && item.id === refPartnerId) || (!refPartnerId && item.id === 'N3')) op.selected = true;
+        sel.appendChild(op);
+      });
+      const cvs = document.getElementById('radar3d');
+      if (cvs) {
+        cvs.onclick = (e) => {
+          const rect = cvs.getBoundingClientRect();
+          const mx = (e.clientX - rect.left) * (cvs.width / rect.width);
+          const my = (e.clientY - rect.top) * (cvs.height / rect.height);
+          const hit = lastProjected.find(pt => Math.hypot(pt.px - mx, pt.py - my) < 22);
+          if (hit) { document.getElementById('partner-select').value = hit.id; updateMatch(); }
+          else { rotAngle += 0.55; updateMatch(); }
+        };
+      }
+      updateMatch();
+      if (refPartnerId) {
+        const tabs = document.querySelectorAll('.tab');
+        if (tabs.length > 1) setMode('PARTNER', tabs);
+      }
+    }
+
+    function draw3DRadar(nodeA, nodeB, score) {
+      const cvs = document.getElementById('radar3d');
+      if (!cvs) return;
+      const ctx = cvs.getContext('2d');
+      const W = cvs.width, H = cvs.height, cx = W / 2, cy = H / 2, R = 68;
+      ctx.clearRect(0, 0, W, H);
+      lastProjected = [];
+      const proj = (x, y, z) => {
+        const ca = Math.cos(rotAngle), sa = Math.sin(rotAngle);
+        const rx = x * ca - y * sa, ry = x * sa + y * ca;
+        const scale = 1 / (1 - ry * 0.25);
+        return { px: cx + rx * R * scale, py: cy - (z * 38 + ry * 24) * scale };
+      };
+      [0.85, -0.85].forEach(zLvl => {
+        ctx.beginPath();
+        ctx.strokeStyle = zLvl > 0 ? 'rgba(99,102,241,0.35)' : 'rgba(56,189,248,0.25)';
+        for (let i = 0; i <= 36; i++) {
+          const th = (i / 36) * Math.PI * 2;
+          const pt = proj(Math.cos(th), Math.sin(th), zLvl);
+          i === 0 ? ctx.moveTo(pt.px, pt.py) : ctx.lineTo(pt.px, pt.py);
+        }
+        ctx.stroke();
+      });
+      const getCoords = n => ({ x: Math.cos((Math.PI * n.ch) / 3.0), y: Math.sin((Math.PI * n.ch) / 3.0), z: n.rh * 0.85 });
+      NODES.forEach(n => {
+        const c = getCoords(n);
+        const pt = proj(c.x, c.y, c.z);
+        lastProjected.push({ id: n.id, px: pt.px, py: pt.py });
+        if (n.id === nodeA.id || n.id === nodeB.id) return;
+        ctx.fillStyle = 'rgba(148,163,184,0.4)';
+        ctx.beginPath(); ctx.arc(pt.px, pt.py, 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '9px sans-serif';
+        ctx.fillText(n.title.split(' '), pt.px + 4, pt.py - 3);
+      });
+      const cA = getCoords(nodeA), cB = getCoords(nodeB);
+      const pA = proj(cA.x, cA.y, cA.z), pB = proj(cB.x, cB.y, cB.z);
+      ctx.beginPath();
+      ctx.strokeStyle = score >= 90 ? '#22c55e' : (score >= 78 ? '#eab308' : '#f43f5e');
+      ctx.lineWidth = 2.5;
+      ctx.moveTo(pA.px, pA.py); ctx.lineTo(pB.px, pB.py); ctx.stroke();
+      const drawDot = (pt, color, label) => {
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(pt.px, pt.py, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 11px sans-serif';
+        ctx.fillText(label, pt.px + 8, pt.py + 4);
+      };
+      drawDot(pA, '#818cf8', 'Вы');
+      drawDot(pB, '#34d399', nodeB.title.split(' '));
+    }
+
+    function setMode(mode, el) {
+      currentMode = mode;
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+      if (mode === 'B2C') {
+        document.getElementById('box-b2c').classList.remove('hidden');
+        document.getElementById('box-match').classList.add('hidden');
+        return;
+      }
+      document.getElementById('box-b2c').classList.add('hidden');
+      document.getElementById('box-match').classList.remove('hidden');
+      const isCofounder = (mode === 'COFOUNDER');
+      document.getElementById('triad-output').classList.toggle('hidden', !isCofounder);
+      document.getElementById('team-builder').classList.toggle('hidden', !isCofounder);
+      const config = {
+        PARTNER: {
+          title: 'Внешнее партнёрство и альянс (1 на 1)',
+          guide: 'Формат: совместный проект, кросс-маркетинг или партнёрская сделка без объединения долей. Главный вопрос: как синхронизировать усилия и не потерять фокус?',
+          hint: 'Выберите профиль делового контакта:'
+        },
+        COFOUNDER: {
+          title: 'Ядро бизнеса и сборка C-Level триады',
+          guide: 'Формат: ежедневное управление одной компанией (2–3 совладельца в одной лодке 24/7). Главный вопрос: кто прикроет ваши слепые зоны до 100% контура?',
+          hint: 'Выберите роль потенциального кофаундера:'
+        },
+        DEAL: {
+          title: 'Вход в чужую экосистему (Инвестор / Найм)',
+          guide: 'Формат: работа с венчурным фондом, заказчиком или найм в команду сильного лидера. Главный вопрос: станет ли эта среда трамплином роста или приведёт к выгоранию?',
+          hint: 'Выберите профиль лидера компании или управляющего партнёра:'
+        }
+      };
+      document.getElementById('match-title').textContent = config[mode].title;
+      document.getElementById('match-guide').textContent = config[mode].guide;
+      document.getElementById('match-hint').textContent = config[mode].hint;
+      updateMatch();
+    }
+
+    function updateMatch() {
+      if (!profile || currentMode === 'B2C') return;
+      const partnerId = document.getElementById('partner-select').value;
+      const p = analyzeContext(profile, partnerId, currentMode);
+      const scoreNum = parseInt(((p.tag.match(/(\d+)%/) || ['','85'])[1])[1], 10);
+      draw3DRadar(p.a, p.b, scoreNum);
+      renderTeamBuilder();
+      const out = document.getElementById('pair-output');
+      out.textContent = '';
+      const add = (tag, text, style) => {
+        const el = document.createElement(tag);
+        el.textContent = text;
+        if (style) el.style.cssText = style;
+        out.appendChild(el);
+      };
+      add('div', p.tag, 'display:inline-block;padding:4px 10px;border-radius:99px;background:rgba(99,102,241,0.2);color:#a5b4fc;font-size:12px;font-weight:600;margin-bottom:8px;');
+      add('p', p.p1, 'color:var(--text);');
+      add('p', p.p2);
+      add('div', 'Рекомендация: ' + p.p3, 'padding:10px;border-left:3px solid var(--accent);background:rgba(99,102,241,0.1);font-size:13px;');
+
+      let bestThird = null, bestTriadScore = -1;
+      NODES.forEach(cand => {
+        if (cand.id === p.a.id || cand.id === p.b.id) return;
+        const sAB = calcPairScore(p.a, p.b, 'COFOUNDER');
+        const sBC = calcPairScore(p.b, cand, 'COFOUNDER');
+        const sAC = calcPairScore(p.a, cand, 'COFOUNDER');
+        const rhSum = Math.abs(p.a.rh + p.b.rh + cand.rh);
+        const balanceBonus = rhSum === 1 ? 3.5 : -4.0;
+        const tScore = Math.min(99, Math.round((sAB + sBC + sAC) / 3.0 + balanceBonus));
+        if (tScore > bestTriadScore) { bestTriadScore = tScore; bestThird = cand; }
+      });
+      const triadBox = document.getElementById('triad-output');
+      if (triadBox && bestThird) {
+        triadBox.textContent = 'Идеальная C-Level триада (' + bestTriadScore + '% синергии): Вы (' + p.a.title + ') + ' + p.b.title + ' + ' + bestThird.title + ' — закрывает 100% контура бизнеса.';
+      }
+    }
+  </script>
+</body>
+</html>
