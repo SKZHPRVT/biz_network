@@ -71,8 +71,8 @@ $$\mathbb{E}[\text{Sync}] = \sum_{i=0}^{11} P(i) \cdot \text{Sync}(i, B)$$
 ## 5. Трёхмерная проекция в пространстве $\pi$ и рендер 3D-радара
 
 1. **Квантованные 3D-координаты (7 уровней $\{-3, \dots, +3\}$, $343$ кластера):**
-   $$\theta_i = \frac{\pi \cdot ch_i}{3}, \quad \phi = \operatorname{atan2}\left(\sum p_i \sin\theta_i,\; \sum p_i \cos\theta_i\right)$$
-   $$X = \operatorname{round}\left(3 \sum p_i \cos\theta_i\right), \quad Y = \operatorname{round}\left(3 \sum p_i \sin\theta_i\right), \quad Z = \operatorname{round}\left(3 \sum p_i rh_i\right)$$
+   $$\theta_i = \frac{\pi \cdot ch_i}{3}, \quad \phi = \text{atan2}\left(\sum p_i \sin\theta_i,\; \sum p_i \cos\theta_i\right)$$
+   $$X = \text{round}\left(3 \sum p_i \cos\theta_i\right), \quad Y = \text{round}\left(3 \sum p_i \sin\theta_i\right), \quad Z = \text{round}\left(3 \sum p_i rh_i\right)$$
 
 2. **Перспективная проекция камеры 3D-радара (поворот на угол $\psi$):**
    $$x' = x\cos\psi - y\sin\psi, \quad y' = x\sin\psi + y\cos\psi, \quad p_x = c_x + \frac{R \cdot x'}{1 - 0.25\,y'}, \quad p_y = c_y - \frac{38\,z + 24\,y'}{1 - 0.25\,y'}$$
