@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SyncNet B2B — Навигатор деловой синергии</title>
+  <title>biz_network — Навигатор деловой синергии</title>
   
   <style>
     :root { --bg: #0f1117; --card: #1a1d26; --text: #f1f5f9; --hint: #94a3b8; --accent: #6366f1; --accent-text: #ffffff; }
@@ -160,7 +160,7 @@
       box.classList.toggle('hidden');
       if (box.classList.contains('hidden') || !profile) return;
       const link = window.location.origin + window.location.pathname + '?ref=' + profile.main.id;
-      document.getElementById('qr-title').textContent = profile.main.title + ' • SyncNet B2B';
+      document.getElementById('qr-title').textContent = profile.main.title + ' • biz_network';
       document.getElementById('qr-link-txt').textContent = link;
       const holder = document.getElementById('qr-canvas');
       holder.textContent = '';
@@ -202,7 +202,7 @@
       if (!profile) return;
       const xyz = calcXYZ7(probs);
       const link = window.location.origin + window.location.pathname + '?ref=' + profile.main.id;
-      const txt = 'Мой деловой профиль в SyncNet B2B: ' + profile.main.title + ' (' + Math.round(probs[profile.main.id]*100) + '%)\n' +
+      const txt = 'Мой деловой профиль в biz_network: ' + profile.main.title + ' (' + Math.round(probs[profile.main.id]*100) + '%)\n' +
                   xyz.label + '\nПройди 2-минутный калибратор по ссылке, чтобы сразу увидеть нашу 3D-синергию:\n' + link;
       navigator.clipboard?.writeText(txt);
       alert('Персональная инвайт-ссылка скопирована!\n\n' + txt);
